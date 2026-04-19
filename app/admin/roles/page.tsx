@@ -14,10 +14,11 @@ import { Textarea } from '@/src/presentation/components/ui/textarea';
 import { Alert, AlertDescription } from '@/src/presentation/components/ui/alert';
 import { Badge } from '@/src/presentation/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/src/presentation/components/ui/table';
-import { Plus, Edit, Trash2, Shield, Loader2, CheckCircle, Search, Users, Key, Settings } from 'lucide-react';
+import { Plus, Edit, Trash2, Shield, Loader2, CheckCircle, Search, Key, Settings } from 'lucide-react';
 import { rbacService, type Role, type RoleWithPermissions, type Permission } from '@/src/domain/services/rbac.service';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/src/presentation/components/ui/tabs';
 import { ScrollArea } from '@/src/presentation/components/ui/scroll-area';
+import { toast } from 'sonner';
 
 export default function RolesPage() {
     const [roles, setRoles] = useState<Role[]>([]);
@@ -45,7 +46,7 @@ export default function RolesPage() {
         loadData();
     }, []);
 
-    const loadData = async () => {
+    async function loadData() {
         try {
             setLoading(true);
             const [rolesData, permissionsData] = await Promise.all([
@@ -60,7 +61,7 @@ export default function RolesPage() {
             setError(err.response?.data?.message || 'Failed to load data');
             setLoading(false);
         }
-    };
+    }
 
     const resetForm = () => {
         setFormData({ name: '', description: '' });
@@ -80,8 +81,11 @@ export default function RolesPage() {
             setIsCreateDialogOpen(false);
             resetForm();
             await loadData();
+            toast.success('Role berhasil dibuat');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to create role');
+            const message = err.response?.data?.message || 'Failed to create role';
+            setError(message);
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }
@@ -100,8 +104,11 @@ export default function RolesPage() {
             setIsEditDialogOpen(false);
             resetForm();
             await loadData();
+            toast.success('Role berhasil diperbarui');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to update role');
+            const message = err.response?.data?.message || 'Failed to update role';
+            setError(message);
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }
@@ -117,8 +124,11 @@ export default function RolesPage() {
             setIsDeleteDialogOpen(false);
             setSelectedRole(null);
             await loadData();
+            toast.success('Role berhasil dihapus');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to delete role');
+            const message = err.response?.data?.message || 'Failed to delete role';
+            setError(message);
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }
@@ -136,8 +146,11 @@ export default function RolesPage() {
             setIsPermissionsDialogOpen(false);
             setSelectedRole(null);
             await loadData();
+            toast.success('Permission role berhasil diperbarui');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to assign permissions');
+            const message = err.response?.data?.message || 'Failed to assign permissions';
+            setError(message);
+            toast.error(message);
         } finally {
             setIsSubmitting(false);
         }
@@ -156,12 +169,14 @@ export default function RolesPage() {
 
     const openPermissionsDialog = async (role: Role) => {
         try {
-            const roleWithPerms = await rbacService.getRoleById(role.id);
+            const roleWithPerms = await rbacService.getRoleWithPermissions(role.id);
             setSelectedRole(roleWithPerms);
             setSelectedPermissions(roleWithPerms.permissions.map(p => p.id));
             setIsPermissionsDialogOpen(true);
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to load role permissions');
+            const message = err.response?.data?.message || 'Failed to load role permissions';
+            setError(message);
+            toast.error(message);
         }
     };
 
@@ -179,16 +194,6 @@ export default function RolesPage() {
         acc[perm.module].push(perm);
         return acc;
     }, {} as Record<string, Permission[]>);
-
-    // Count permissions for a role (for display in table)
-    const getPermissionCount = async (roleId: number): Promise<number> => {
-        try {
-            const roleWithPerms = await rbacService.getRoleById(roleId);
-            return roleWithPerms.permissions.length;
-        } catch {
-            return 0;
-        }
-    };
 
     // Toggle all permissions in a module
     const toggleModulePermissions = (modulePermissions: Permission[], isSelected: boolean) => {
@@ -249,7 +254,7 @@ export default function RolesPage() {
                             </div>
 
                             {/* Stats Cards */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                                 <Card>
                                     <CardContent className="flex items-center gap-4 pt-6">
                                         <div className="p-3 rounded-full bg-blue-500/20">
@@ -269,17 +274,6 @@ export default function RolesPage() {
                                         <div>
                                             <p className="text-2xl font-bold">{permissions.length}</p>
                                             <p className="text-sm text-muted-foreground">Total Permissions</p>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                                <Card>
-                                    <CardContent className="flex items-center gap-4 pt-6">
-                                        <div className="p-3 rounded-full bg-purple-500/20">
-                                            <Settings className="h-6 w-6 text-purple-500" />
-                                        </div>
-                                        <div>
-                                            <p className="text-2xl font-bold">{Object.keys(permissionsByModule).length}</p>
-                                            <p className="text-sm text-muted-foreground">Modules</p>
                                         </div>
                                     </CardContent>
                                 </Card>

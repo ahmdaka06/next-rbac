@@ -12,6 +12,7 @@ import { Badge } from '@/src/presentation/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/src/presentation/components/ui/table'
 import { Plus, Edit, Trash2, Key, Loader2, Search } from 'lucide-react'
 import { rbacService, type Permission } from '@/src/domain/services/rbac.service'
+import { toast } from 'sonner'
 
 type PermissionGroup = {
   module: string
@@ -67,7 +68,9 @@ export function PermissionsContainer() {
 
       setPermissionsByModule(groupedPermissions)
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load permissions')
+      const message = err.response?.data?.message || 'Failed to load permissions'
+      setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }
@@ -97,8 +100,11 @@ export function PermissionsContainer() {
       setIsCreateDialogOpen(false)
       resetForm()
       await loadData()
+      toast.success('Permission berhasil dibuat')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to create permission')
+      const message = err.response?.data?.message || 'Failed to create permission'
+      setError(message)
+      toast.error(message)
     }
   }
 
@@ -117,8 +123,11 @@ export function PermissionsContainer() {
       setSelectedPermission(null)
       resetForm()
       await loadData()
+      toast.success('Permission berhasil diperbarui')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to update permission')
+      const message = err.response?.data?.message || 'Failed to update permission'
+      setError(message)
+      toast.error(message)
     }
   }
 
@@ -130,8 +139,11 @@ export function PermissionsContainer() {
     try {
       await rbacService.deletePermission(id)
       await loadData()
+      toast.success('Permission berhasil dihapus')
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to delete permission')
+      const message = err.response?.data?.message || 'Failed to delete permission'
+      setError(message)
+      toast.error(message)
     }
   }
 

@@ -30,7 +30,34 @@ Membuat user baru dengan role tertentu.
 - `password`: wajib, minimal 6 karakter
 - `role_id`: wajib
 
-**Response 201:** object user. Field `password` tidak dikirim pada response JSON.
+**Response 201**
+
+```json
+{
+  "statusCode": 201,
+  "status": "success",
+  "message": "user created successfully",
+  "data": {
+    "id": 2,
+    "name": "Admin User",
+    "email": "admin@example.com",
+    "role_id": 1,
+    "role": {
+      "id": 1,
+      "name": "super_admin",
+      "description": "Super Administrator",
+      "created_at": "2026-04-18T00:00:00Z",
+      "updated_at": "2026-04-18T00:00:00Z",
+      "deleted_at": null
+    },
+    "created_at": "2026-04-18T00:00:00Z",
+    "updated_at": "2026-04-18T00:00:00Z",
+    "deleted_at": null
+  }
+}
+```
+
+Field `password` tidak dikirim pada response JSON.
 
 **Error umum:** `400` email sudah digunakan, `404` role tidak ditemukan.
 
@@ -49,7 +76,7 @@ Mengambil daftar user dengan pagination dan filter.
 - `search`: pencarian user
 - `sort_by`: kolom sorting, default `created_at`
 - `sort_dir`: arah sorting, default `desc`
-- `deleted_at`: isi `true` atau `1` untuk data terhapus
+- `deleted_at`: isi `true` atau `1` untuk hanya mengambil data soft-deleted
 - `role_id`: filter berdasarkan role
 
 **Response 200**
@@ -84,7 +111,7 @@ Mengambil daftar user dengan pagination dan filter.
 }
 ```
 
-## Get User By ID
+## Get User by ID
 
 ### `GET /api/v1/users/{id}`
 
@@ -92,7 +119,32 @@ Mengambil detail user berdasarkan ID.
 
 **Permission:** `user.read`
 
-**Response 200:** object user.
+**Response 200**
+
+```json
+{
+  "statusCode": 200,
+  "status": "success",
+  "message": "success",
+  "data": {
+    "id": 1,
+    "name": "Super Admin",
+    "email": "superadmin@mail.com",
+    "role_id": 1,
+    "role": {
+      "id": 1,
+      "name": "super_admin",
+      "description": "Super Administrator",
+      "created_at": "2026-04-18T00:00:00Z",
+      "updated_at": "2026-04-18T00:00:00Z",
+      "deleted_at": null
+    },
+    "created_at": "2026-04-18T00:00:00Z",
+    "updated_at": "2026-04-18T00:00:00Z",
+    "deleted_at": null
+  }
+}
+```
 
 **Error umum:** `400` ID tidak valid, `404` user tidak ditemukan.
 
@@ -114,7 +166,7 @@ Mengubah data user. Password tidak diubah lewat endpoint ini.
 }
 ```
 
-**Response 200:** object user terbaru.
+**Response 200:** object user terbaru dengan message `user updated successfully`.
 
 **Error umum:** `400` email sudah digunakan, `404` user/role tidak ditemukan.
 

@@ -46,25 +46,25 @@ const menuItems: SidebarMenuItem[] = [
     {
         label: 'User Management',
         icon: Shield,
-        anyRole: ['Super Admin', 'Admin'],
+        anyRole: ['super_admin', 'admin'],
         children: [
             {
                 label: 'Users',
                 href: '/admin/users',
                 icon: Users,
-                permission: 'users.read',
+                permission: 'user.read',
             },
             {
                 label: 'Roles',
                 href: '/admin/roles',
                 icon: ShieldCheck,
-                permission: 'roles.read',
+                permission: 'role.read',
             },
             {
                 label: 'Permissions',
                 href: '/admin/permissions',
                 icon: Key,
-                permission: 'permissions.read',
+                permission: 'permission.read',
             },
         ],
     },

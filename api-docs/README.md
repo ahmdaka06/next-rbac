@@ -34,13 +34,21 @@ Response error memakai format:
 
 ## Authentication
 
-Endpoint selain auth public dan health check berada di protected group. Kirim access token pada header:
+Endpoint berikut bersifat public:
+
+- `GET /api/v1/health`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+
+Endpoint `GET /api/v1/auth/me` dan semua endpoint role, permission, serta user membutuhkan access token pada header:
 
 ```http
 Authorization: Bearer <accessToken>
 ```
 
-Beberapa endpoint juga membutuhkan permission sesuai modul, misalnya `role.read`, `permission.update`, atau `user.delete`.
+Endpoint protected di luar `/auth/me` juga membutuhkan permission sesuai modul, misalnya `role.read`, `permission.update`, atau `user.delete`.
 
 ## Modules
 

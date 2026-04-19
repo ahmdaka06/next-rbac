@@ -38,9 +38,7 @@ export default function DemoRolesPage() {
     // Form states
     const [formData, setFormData] = useState({ name: '', description: '' });
 
-    useEffect(() => { loadData(); }, []);
-
-    const loadData = async () => {
+    async function loadData() {
         try {
             setLoading(true);
             const [rolesData, permissionsData] = await Promise.all([
@@ -54,7 +52,9 @@ export default function DemoRolesPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }
+
+    useEffect(() => { loadData(); }, []);
 
     const resetForm = () => {
         setFormData({ name: '', description: '' });
@@ -135,7 +135,7 @@ export default function DemoRolesPage() {
 
     const openPermissionsDialog = async (role: Role) => {
         try {
-            const roleWithPerms = await rbacService.getRoleById(role.id);
+            const roleWithPerms = await rbacService.getRoleWithPermissions(role.id);
             setSelectedRole(roleWithPerms);
             setSelectedPermissions(roleWithPerms.permissions.map(p => p.id));
             setIsPermissionsDialogOpen(true);
@@ -249,7 +249,7 @@ export default function DemoRolesPage() {
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">{role.description || 'No description'}</TableCell>
                                             <TableCell>
-                                                {role.is_system ? <Badge variant="secondary">System</Badge> : <Badge variant="outline">Custom</Badge>}
+                                                <Badge variant="secondary">Role</Badge>
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">{new Date(role.created_at).toLocaleDateString()}</TableCell>
                                             <TableCell className="text-right">
@@ -257,10 +257,10 @@ export default function DemoRolesPage() {
                                                     <Button size="sm" variant="outline" onClick={() => openPermissionsDialog(role)} title="Manage Permissions">
                                                         <Key className="h-4 w-4" />
                                                     </Button>
-                                                    <Button size="sm" variant="outline" onClick={() => openEditDialog(role)} disabled={role.is_system} title={role.is_system ? 'System roles cannot be edited' : 'Edit Role'}>
+                                                    <Button size="sm" variant="outline" onClick={() => openEditDialog(role)} title="Edit Role">
                                                         <Edit className="h-4 w-4" />
                                                     </Button>
-                                                    <Button size="sm" variant="outline" onClick={() => openDeleteDialog(role)} disabled={role.is_system} title={role.is_system ? 'System roles cannot be deleted' : 'Delete Role'}>
+                                                    <Button size="sm" variant="outline" onClick={() => openDeleteDialog(role)} title="Delete Role">
                                                         <Trash2 className="h-4 w-4" />
                                                     </Button>
                                                 </div>

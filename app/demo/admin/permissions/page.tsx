@@ -13,11 +13,26 @@ import { Alert, AlertDescription } from '@/src/presentation/components/ui/alert'
 import { Badge } from '@/src/presentation/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/src/presentation/components/ui/table';
 import { Plus, Edit, Trash2, Key, Loader2, Search } from 'lucide-react';
-import type { Permission, PermissionsByModule } from '@/src/domain/services/rbac.service';
+import type { Permission } from '@/src/domain/services/rbac.service';
+
+type PermissionGroup = {
+    module: string;
+    permissions: Permission[];
+};
+
+function groupPermissionsByModule(permissions: Permission[]): PermissionGroup[] {
+    const grouped = permissions.reduce<Record<string, Permission[]>>((acc, permission) => {
+        if (!acc[permission.module]) acc[permission.module] = [];
+        acc[permission.module].push(permission);
+        return acc;
+    }, {});
+
+    return Object.entries(grouped).map(([module, permissions]) => ({ module, permissions }));
+}
 
 export default function DemoPermissionsPage() {
     const { rbacService } = useDemoContext();
-    const [permissionsByModule, setPermissionsByModule] = useState<PermissionsByModule[]>([]);
+    const [permissionsByModule, setPermissionsByModule] = useState<PermissionGroup[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
@@ -32,25 +47,24 @@ export default function DemoPermissionsPage() {
     const [permissionModule, setPermissionModule] = useState('');
     const [permissionDescription, setPermissionDescription] = useState('');
 
-    useEffect(() => { loadData(); }, []);
-
-    const loadData = async () => {
+    async function loadData() {
         try {
             setLoading(true);
-            const data = await rbacService.getPermissionsByModule();
-            setPermissionsByModule(data);
+            const data = await rbacService.getAllPermissions();
+            setPermissionsByModule(groupPermissionsByModule(data));
         } catch (err: any) {
             setError(err.message || 'Failed to load permissions');
         } finally {
             setLoading(false);
         }
-    };
+    }
+
+    useEffect(() => { loadData(); }, []);
 
     const handleCreatePermission = async () => {
         try {
             await rbacService.createPermission({
                 name: permissionName,
-                module: permissionModule,
                 description: permissionDescription || undefined,
             });
             setIsCreateDialogOpen(false);
@@ -66,7 +80,6 @@ export default function DemoPermissionsPage() {
         try {
             await rbacService.updatePermission(selectedPermission.id, {
                 name: permissionName,
-                module: permissionModule,
                 description: permissionDescription || undefined,
             });
             setIsEditDialogOpen(false);

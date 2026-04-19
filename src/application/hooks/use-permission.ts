@@ -1,41 +1,32 @@
 import { useAuthStore } from '@/src/infrastructure/stores/auth-store'
+import type { Role, User } from '@/src/domain/services/auth.service'
 
-type UserPermission = {
-  id: number
-  name: string
-  description?: string
-}
-
-type AuthUser = {
-  id: number
-  name: string
-  email: string
-  role_id: number
-  role: string
-  permissions: UserPermission[]
+function getRoleName(role: Role | string | undefined): string | undefined {
+  return typeof role === 'string' ? role : role?.name
 }
 
 /**
  * Hook for permission checking
  */
 export function usePermission() {
-  const { user } = useAuthStore() as { user: AuthUser | null }
+  const { user } = useAuthStore() as { user: (User & { role: Role | string }) | null }
 
   /**
    * Check if user has a specific permission
    */
   const hasPermission = (permission: string): boolean => {
-    if (!user?.permissions?.length) return false
-    return user.permissions.some((p) => p.name === permission)
+    const userPermissions = user?.permissions ?? []
+    return userPermissions.some((p) => p.name === permission)
   }
 
   /**
    * Check if user has any of the specified permissions
    */
   const hasAnyPermission = (permissions: string[]): boolean => {
-    if (!user?.permissions?.length) return false
+    const userPermissions = user?.permissions ?? []
+    if (!userPermissions.length) return false
     return permissions.some((permission) =>
-      user.permissions.some((p) => p.name === permission)
+      userPermissions.some((p) => p.name === permission)
     )
   }
 
@@ -43,9 +34,10 @@ export function usePermission() {
    * Check if user has all specified permissions
    */
   const hasAllPermissions = (permissions: string[]): boolean => {
-    if (!user?.permissions?.length) return false
+    const userPermissions = user?.permissions ?? []
+    if (!userPermissions.length) return false
     return permissions.every((permission) =>
-      user.permissions.some((p) => p.name === permission)
+      userPermissions.some((p) => p.name === permission)
     )
   }
 
@@ -54,7 +46,7 @@ export function usePermission() {
    */
   const hasRole = (role: string): boolean => {
     if (!user?.role) return false
-    return user.role === role
+    return getRoleName(user.role) === role
   }
 
   /**
@@ -62,7 +54,8 @@ export function usePermission() {
    */
   const hasAnyRole = (roles: string[]): boolean => {
     if (!user?.role) return false
-    return roles.includes(user.role)
+    const roleName = getRoleName(user.role)
+    return !!roleName && roles.includes(roleName)
   }
 
   /**

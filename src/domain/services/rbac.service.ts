@@ -1,31 +1,25 @@
 import apiClient from './api-client'
-
-interface ApiResponse<T> {
-  statusCode: number
-  status: 'success' | 'error'
-  message: string
-  data: T
-  errors?: unknown
-}
+import type { ApiResponse } from './api-response'
 
 export interface Role {
   id: number
   name: string
-  description?: string
+  description?: string | null
   created_at: string
   updated_at: string
-  deleted_at?: string | null
+  deleted_at: string | null
 }
 
-export interface Permission {
+export interface ApiPermission {
   id: number
   name: string
-  description?: string
+  description?: string | null
   created_at: string
   updated_at: string
-  deleted_at?: string | null
+  deleted_at: string | null
+}
 
-  // frontend helper
+export interface Permission extends ApiPermission {
   module: string
 }
 
@@ -38,26 +32,24 @@ export interface CreateRoleRequest {
   description?: string
 }
 
-export interface UpdateRoleRequest {
-  name: string
-  description?: string
-}
+export type UpdateRoleRequest = CreateRoleRequest
 
 export interface CreatePermissionRequest {
   name: string
   description?: string
 }
 
-export interface UpdatePermissionRequest {
-  name: string
-  description?: string
+export type UpdatePermissionRequest = CreatePermissionRequest
+
+export interface AssignPermissionToRoleRequest {
+  permission_id: number
 }
 
 export interface AssignPermissionsToRoleRequest {
   permission_ids: number[]
 }
 
-function mapPermission(permission: Omit<Permission, 'module'>): Permission {
+function mapPermission(permission: ApiPermission): Permission {
   return {
     ...permission,
     module: permission.name.includes('.') ? permission.name.split('.')[0] : 'general',
@@ -70,16 +62,18 @@ export const rbacService = {
     return response.data.data
   },
 
-  async getRoleById(id: number): Promise<RoleWithPermissions> {
-    const [roleResponse, permissionsResponse] = await Promise.all([
-      apiClient.get<ApiResponse<Role>>(`/roles/${id}`),
-      apiClient.get<ApiResponse<Omit<Permission, 'module'>[]>>(`/roles/${id}/permissions`),
+  async getRoleById(id: number): Promise<Role> {
+    const response = await apiClient.get<ApiResponse<Role>>(`/roles/${id}`)
+    return response.data.data
+  },
+
+  async getRoleWithPermissions(id: number): Promise<RoleWithPermissions> {
+    const [role, permissions] = await Promise.all([
+      this.getRoleById(id),
+      this.getRolePermissions(id),
     ])
 
-    return {
-      ...roleResponse.data.data,
-      permissions: permissionsResponse.data.data.map(mapPermission),
-    }
+    return { ...role, permissions }
   },
 
   async createRole(data: CreateRoleRequest): Promise<Role> {
@@ -92,64 +86,68 @@ export const rbacService = {
     return response.data.data
   },
 
-  async deleteRole(id: number): Promise<void> {
-    await apiClient.delete<ApiResponse<null>>(`/roles/${id}`)
+  async deleteRole(id: number): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/roles/${id}`)
+    return response.data
   },
 
   async getAllPermissions(): Promise<Permission[]> {
-    const response = await apiClient.get<ApiResponse<Omit<Permission, 'module'>[]>>('/permissions')
+    const response = await apiClient.get<ApiResponse<ApiPermission[]>>('/permissions')
     return response.data.data.map(mapPermission)
   },
 
   async getPermissionById(id: number): Promise<Permission> {
-    const response = await apiClient.get<ApiResponse<Omit<Permission, 'module'>>>(`/permissions/${id}`)
+    const response = await apiClient.get<ApiResponse<ApiPermission>>(`/permissions/${id}`)
     return mapPermission(response.data.data)
   },
 
   async createPermission(data: CreatePermissionRequest): Promise<Permission> {
-    const response = await apiClient.post<ApiResponse<Omit<Permission, 'module'>>>('/permissions', data)
+    const response = await apiClient.post<ApiResponse<ApiPermission>>('/permissions', data)
     return mapPermission(response.data.data)
   },
 
   async updatePermission(id: number, data: UpdatePermissionRequest): Promise<Permission> {
-    const response = await apiClient.put<ApiResponse<Omit<Permission, 'module'>>>(`/permissions/${id}`, data)
+    const response = await apiClient.put<ApiResponse<ApiPermission>>(`/permissions/${id}`, data)
     return mapPermission(response.data.data)
   },
 
-  async deletePermission(id: number): Promise<void> {
-    await apiClient.delete<ApiResponse<null>>(`/permissions/${id}`)
+  async deletePermission(id: number): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/permissions/${id}`)
+    return response.data
+  },
+
+  async assignPermissionToRole(roleId: number, data: AssignPermissionToRoleRequest): Promise<ApiResponse<null>> {
+    const response = await apiClient.post<ApiResponse<null>>(`/roles/${roleId}/permissions`, data)
+    return response.data
   },
 
   async assignPermissionsToRole(roleId: number, data: AssignPermissionsToRoleRequest): Promise<void> {
     const currentPermissions = await this.getRolePermissions(roleId)
-    const currentIds = new Set(currentPermissions.map((p) => p.id))
+    const currentIds = new Set(currentPermissions.map((permission) => permission.id))
     const targetIds = new Set(data.permission_ids)
 
-    const toAdd = data.permission_ids.filter((id) => !currentIds.has(id))
-    const toRemove = currentPermissions
-      .filter((p) => !targetIds.has(p.id))
-      .map((p) => p.id)
+    const permissionIdsToAdd = data.permission_ids.filter((permissionId) => !currentIds.has(permissionId))
+    const permissionIdsToRemove = currentPermissions
+      .filter((permission) => !targetIds.has(permission.id))
+      .map((permission) => permission.id)
 
     await Promise.all([
-      ...toAdd.map((permissionId) =>
-        apiClient.post<ApiResponse<null>>(`/roles/${roleId}/permissions`, {
-          permission_id: permissionId,
-        })
+      ...permissionIdsToAdd.map((permissionId) =>
+        this.assignPermissionToRole(roleId, { permission_id: permissionId })
       ),
-      ...toRemove.map((permissionId) =>
-        apiClient.delete<ApiResponse<null>>(`/roles/${roleId}/permissions/${permissionId}`)
+      ...permissionIdsToRemove.map((permissionId) =>
+        this.removePermissionFromRole(roleId, permissionId)
       ),
     ])
   },
 
   async getRolePermissions(roleId: number): Promise<Permission[]> {
-    const response = await apiClient.get<ApiResponse<Omit<Permission, 'module'>[]>>(
-      `/roles/${roleId}/permissions`
-    )
+    const response = await apiClient.get<ApiResponse<ApiPermission[]>>(`/roles/${roleId}/permissions`)
     return response.data.data.map(mapPermission)
   },
 
-  async removePermissionFromRole(roleId: number, permissionId: number): Promise<void> {
-    await apiClient.delete<ApiResponse<null>>(`/roles/${roleId}/permissions/${permissionId}`)
+  async removePermissionFromRole(roleId: number, permissionId: number): Promise<ApiResponse<null>> {
+    const response = await apiClient.delete<ApiResponse<null>>(`/roles/${roleId}/permissions/${permissionId}`)
+    return response.data
   },
 }

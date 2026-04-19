@@ -3,9 +3,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/src/lib/query-client'
 import { ThemeProvider } from '@/src/presentation/components/theme-provider'
+import { Toaster } from '@/src/presentation/components/ui/sonner'
 import { NextIntlClientProvider } from 'next-intl'
 import { useLocaleStore } from '@/src/infrastructure/stores/locale-store'
 import { ReactNode, useEffect, useState } from 'react'
+import Image from 'next/image'
 
 export function Providers({ children }: { children: ReactNode }) {
     const { locale, hasHydrated } = useLocaleStore();
@@ -47,9 +49,9 @@ export function Providers({ children }: { children: ReactNode }) {
                     {/* Animated Logo */}
                     <div className="relative">
                         <div className="absolute inset-0 animate-ping opacity-10">
-                            <img src="/gns.png" alt="GNS" className="h-16 w-16 rounded dark:invert" />
+                            <Image src="/gns.png" alt="GNS" className="h-16 w-16 rounded dark:invert" width={64} height={64} priority />
                         </div>
-                        <img src="/gns.png" alt="GNS" className="h-16 w-16 rounded animate-pulse dark:invert" />
+                        <Image src="/gns.png" alt="GNS" className="h-16 w-16 rounded animate-pulse dark:invert" width={64} height={64} priority />
                     </div>
 
                     {/* Brand Name */}
@@ -89,6 +91,7 @@ export function Providers({ children }: { children: ReactNode }) {
             >
                 <QueryClientProvider client={queryClient}>
                     {children}
+                    <Toaster />
                 </QueryClientProvider>
             </ThemeProvider>
         </NextIntlClientProvider>

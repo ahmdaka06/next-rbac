@@ -5,10 +5,7 @@ import {
   type User,
   type LoginRequest,
   type RegisterRequest,
-  UserPermission,
 } from '@/src/domain/services/auth.service'
-import { permission } from 'process'
-import { access } from 'fs'
 
 interface AuthState {
   user: User | null
@@ -20,7 +17,7 @@ interface AuthState {
 
   login: (credentials: LoginRequest) => Promise<void>
   register: (data: RegisterRequest) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
   refreshAccessToken: () => Promise<void>
   fetchMe: () => Promise<void>
   setUser: (user: User | null) => void
@@ -49,6 +46,7 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             accessToken: loginResponse.data.accessToken,
+            refreshToken: loginResponse.data.refreshToken,
             isAuthenticated: true,
           })
 
@@ -56,13 +54,7 @@ export const useAuthStore = create<AuthState>()(
           const profile = await authService.me()
 
           set({
-            user: {
-              id: profile.data.user.id,
-              name: profile.data.user.name,
-              email: profile.data.user.email,
-              role: profile.data.user.role,
-              permissions: profile.data.permissions ?? [],
-            },
+            user: profile.data.user,
             isAuthenticated: true,
             isLoading: false,
           })
@@ -72,6 +64,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             user: null,
             accessToken: null,
+            refreshToken: null,
             isAuthenticated: false,
             isLoading: false,
           })
@@ -96,7 +89,6 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             user: me.data.user,
-            //permissions: me.data.permissions,
             isAuthenticated: true,
             isLoading: false,
           })
@@ -112,13 +104,24 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
+      logout: async () => {
+        const { refreshToken } = get()
+
         set({
           user: null,
           accessToken: null,
           refreshToken: null,
           isAuthenticated: false,
+          isLoading: false,
         })
+
+        if (refreshToken) {
+          try {
+            await authService.logout({ refresh_token: refreshToken })
+          } catch (error) {
+            console.error('Failed to revoke refresh token during logout:', error)
+          }
+        }
 
         if (typeof window !== 'undefined') {
           window.location.href = '/auth/login'
@@ -134,7 +137,7 @@ export const useAuthStore = create<AuthState>()(
           }
 
           const response = await authService.refreshToken({
-            refreshToken: refreshToken,
+            refresh_token: refreshToken,
           })
 
           set({
@@ -147,11 +150,10 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             user: me.data.user,
-            //permissions: me.data.permissions,
             isAuthenticated: true,
           })
         } catch (error) {
-          get().logout()
+          await get().logout()
           throw error
         }
       },
@@ -166,7 +168,6 @@ export const useAuthStore = create<AuthState>()(
 
           set({
             user: me.data.user,
-            //permissions: me.data.permissions,
             isAuthenticated: true,
           })
         } catch (error) {
@@ -176,23 +177,6 @@ export const useAuthStore = create<AuthState>()(
             refreshToken: null,
             isAuthenticated: false,
           })
-          throw error
-        }
-      },
-
-      updateProfile: async (data: { name?: string; avatar_url?: string }) => {
-        try {
-          const response = await authService.updateProfile(data)
-          set({ user: response })
-        } catch (error) {
-          throw error
-        }
-      },
-      
-      changePassword: async (data: { old_password: string; new_password: string }) => {
-        try {
-          await authService.changePassword(data)
-        } catch (error) {
           throw error
         }
       },

@@ -2,3 +2,7 @@
 node_modules
 bun.lock
 .env
+.sisyphus
+lint_errors.txt
+lint_results.txt
+.opencode

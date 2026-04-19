@@ -22,16 +22,12 @@ export default function RegisterPage() {
     const [error, setError] = useState('');
     const [validations, setValidations] = useState({
         minLength: false,
-        hasNumber: false,
-        hasSpecial: false,
         match: false,
     });
 
     const validatePassword = (pwd: string, confirm: string) => {
         setValidations({
-            minLength: pwd.length >= 8,
-            hasNumber: /\d/.test(pwd),
-            hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
+            minLength: pwd.length >= 6,
             match: pwd === confirm && pwd.length > 0 && confirm.length > 0,
         });
     };
@@ -50,8 +46,6 @@ export default function RegisterPage() {
         return name.trim() !== '' &&
             email.trim() !== '' &&
             validations.minLength &&
-            validations.hasNumber &&
-            validations.hasSpecial &&
             validations.match;
     };
 
@@ -155,9 +149,7 @@ export default function RegisterPage() {
                         {/* Password Requirements */}
                         <div className="space-y-2 p-3 bg-muted/50 rounded-md">
                             <p className="text-sm font-medium">Password Requirements:</p>
-                            <ValidationItem valid={validations.minLength} text="At least 8 characters" />
-                            <ValidationItem valid={validations.hasNumber} text="Contains a number" />
-                            <ValidationItem valid={validations.hasSpecial} text="Contains a special character" />
+                            <ValidationItem valid={validations.minLength} text="At least 6 characters" />
                             <ValidationItem valid={validations.match} text="Passwords match" />
                         </div>
 

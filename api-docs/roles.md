@@ -59,11 +59,20 @@ Mengambil semua role.
   "statusCode": 200,
   "status": "success",
   "message": "success",
-  "data": []
+  "data": [
+    {
+      "id": 1,
+      "name": "super_admin",
+      "description": "Super Administrator",
+      "created_at": "2026-04-18T00:00:00Z",
+      "updated_at": "2026-04-18T00:00:00Z",
+      "deleted_at": null
+    }
+  ]
 }
 ```
 
-## Get Role By ID
+## Get Role by ID
 
 ### `GET /api/v1/roles/{id}`
 
@@ -71,7 +80,7 @@ Mengambil detail role berdasarkan ID.
 
 **Permission:** `role.read`
 
-**Response 200:** object role.
+**Response 200:** object role dengan format sama seperti item pada daftar role.
 
 **Error umum:** `400` ID tidak valid, `404` role tidak ditemukan.
 
@@ -94,7 +103,7 @@ Mengubah data role.
 
 **Response 200:** object role terbaru.
 
-**Error umum:** `400` request tidak valid, `404` role tidak ditemukan.
+**Error umum:** `400` request tidak valid atau nama role sudah digunakan, `404` role tidak ditemukan.
 
 ## Delete Role
 

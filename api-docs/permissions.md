@@ -28,7 +28,23 @@ Membuat permission baru.
 - `name`: wajib, 3-100 karakter
 - `description`: opsional, maksimal 255 karakter
 
-**Response 201:** object permission.
+**Response 201**
+
+```json
+{
+  "statusCode": 201,
+  "status": "success",
+  "message": "permission created successfully",
+  "data": {
+    "id": 1,
+    "name": "role.create",
+    "description": "Create role",
+    "created_at": "2026-04-18T00:00:00Z",
+    "updated_at": "2026-04-18T00:00:00Z",
+    "deleted_at": null
+  }
+}
+```
 
 **Error umum:** `400` request tidak valid atau nama sudah digunakan.
 
@@ -47,11 +63,20 @@ Mengambil semua permission.
   "statusCode": 200,
   "status": "success",
   "message": "success",
-  "data": []
+  "data": [
+    {
+      "id": 1,
+      "name": "role.create",
+      "description": "Create role",
+      "created_at": "2026-04-18T00:00:00Z",
+      "updated_at": "2026-04-18T00:00:00Z",
+      "deleted_at": null
+    }
+  ]
 }
 ```
 
-## Get Permission By ID
+## Get Permission by ID
 
 ### `GET /api/v1/permissions/{id}`
 
@@ -59,7 +84,7 @@ Mengambil detail permission berdasarkan ID.
 
 **Permission:** `permission.read`
 
-**Response 200:** object permission.
+**Response 200:** object permission dengan format sama seperti item pada daftar permission.
 
 **Error umum:** `400` ID tidak valid, `404` permission tidak ditemukan.
 
@@ -80,7 +105,9 @@ Mengubah data permission.
 }
 ```
 
-**Response 200:** object permission terbaru.
+**Response 200:** object permission terbaru dengan message `permission updated successfully`.
+
+**Error umum:** `400` request tidak valid atau nama permission sudah digunakan, `404` permission tidak ditemukan.
 
 ## Delete Permission
 
@@ -138,7 +165,27 @@ Mengambil daftar permission milik role.
 
 **Permission:** `permission.read`
 
-**Response 200:** array permission.
+**Response 200**
+
+```json
+{
+  "statusCode": 200,
+  "status": "success",
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "role.create",
+      "description": "Create role",
+      "created_at": "2026-04-18T00:00:00Z",
+      "updated_at": "2026-04-18T00:00:00Z",
+      "deleted_at": null
+    }
+  ]
+}
+```
+
+**Error umum:** `400` role ID tidak valid, `404` role tidak ditemukan.
 
 ## Remove Permission From Role
 
@@ -158,3 +205,5 @@ Menghapus permission dari role.
   "data": null
 }
 ```
+
+**Error umum:** `400` role/permission ID tidak valid, `404` role permission tidak ditemukan.

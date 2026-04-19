@@ -1,31 +1,36 @@
-# Repository Guidelines
+# Repository Notes
 
-## Project Structure & Module Organization
+## Stack
+- Single Next.js 16.1 app with App Router and React 19.
+- TypeScript is `strict`; root import alias is `@/*`.
+- UI uses shadcn/Radix; component aliases are defined in `components.json` and point into `src/presentation/components`.
 
-This is a Next.js 16 application using the App Router. Route entry points live in `app/`, including feature areas such as `app/admin`, `app/auth`, `app/demo`, `app/docs`, `app/home`, and `app/settings`. Shared application code is organized under `src/`: `application/hooks` for app-level hooks, `domain/services` for API and RBAC services, `infrastructure/stores` for Zustand stores, `lib` for utilities and demo support, and `presentation/components` for UI, layouts, forms, and page components. Static assets live in `public/`, translations in `locales/`, and endpoint notes in `api-docs/`.
+## Commands
+- Install with one package manager per change set. `package-lock.json` and `bun.lock` both exist, but `package.json` scripts are standard npm/Next scripts.
+- Main local loop: `npm run dev`
+- Validation actually available in this repo: `npm run lint`, `npm run build`
+- There is no test script configured in `package.json`.
 
-## Build, Test, and Development Commands
+## Known Gotchas
+- `.husky/pre-commit` is stale for this checkout: it assumes sibling `backend/` and `frontend/` directories and runs `bun` plus `golangci-lint`. Do not treat it as valid verification for this repo.
+- `README.md` is the default `create-next-app` template and is not a reliable source of repo behavior.
+- `NEXT_PUBLIC_DEMO_MODE=true` activates `proxy.ts`, which redirects nearly every non-static route to `/demo`. If routing looks wrong in dev, check that env first.
+- `.env.example` points the frontend at a backend API on `http://localhost:8080/api/v1`; many auth/RBAC screens depend on that backend being up.
 
-- `npm run dev`: start the local Next.js development server.
-- `npm run build`: create a production build and run Next.js type/build checks.
-- `npm run start`: serve the production build after `npm run build`.
-- `npm run lint`: run ESLint with the Next.js core-web-vitals and TypeScript presets.
-- `npm install`: install dependencies from `package-lock.json`.
+## Structure
+- `app/` contains route entrypoints. `app/page.tsx` renders `LandingPage` from `src/presentation/components/pages/landing-page.tsx`.
+- `app/providers.tsx` is the main client bootstrap: React Query, theme, toast, and `next-intl` message loading all start there.
+- `src/domain/services/*` holds axios-based API clients and auth/RBAC/user service calls.
+- `src/infrastructure/stores/*` holds persisted Zustand stores; auth state and locale state hydrate on the client.
+- `src/presentation/components/*` is the main UI layer. Shared shadcn UI lives in `src/presentation/components/ui`.
+- `api-docs/*.md` documents the expected backend RBAC/auth contracts; keep it aligned with frontend service changes.
 
-The repository also contains `bun.lock`; keep one package manager workflow consistent in a change set and avoid mixing lockfile updates unless dependency updates require it.
+## i18n And State
+- `i18n.ts` uses async `cookies()` and loads messages from `locales/en.json` and `locales/id.json`.
+- `app/providers.tsx` also lazy-loads locale messages client-side from `../locales/${locale}.json`; if you add a locale, update both `i18n.ts` and `locales/`.
+- Auth uses a persisted Zustand store in `src/infrastructure/stores/auth-store.ts`; axios auth header and token refresh behavior are wired through `src/domain/services/api-client.ts`.
 
-## Coding Style & Naming Conventions
-
-Use TypeScript and React function components. Keep route files aligned with Next.js conventions: `page.tsx`, `layout.tsx`, and colocated route folders under `app/`. Use kebab-case for component filenames such as `protected-route.tsx`; use PascalCase for exported React components and camelCase for hooks, functions, and variables. Prefer the `@/*` path alias from `tsconfig.json` for root-relative imports. Follow the existing Tailwind CSS and shadcn/Radix component style in `src/presentation/components/ui`.
-
-## Testing Guidelines
-
-No app-level test runner is currently configured. Before submitting changes, run `npm run lint` and `npm run build`. When adding tests, place them near the code they cover or in a clear test directory, and use `*.test.ts` or `*.test.tsx` naming. Prioritize RBAC permission logic, auth flows, form validation, and service-layer behavior.
-
-## Commit & Pull Request Guidelines
-
-Git history is not available in this checkout, so use clear, imperative commit subjects such as `Add role permission editor` or `Fix auth redirect state`. Keep commits focused and avoid bundling unrelated formatting churn. Pull requests should include a short summary, validation steps (`npm run lint`, `npm run build`), linked issues when applicable, and screenshots or screen recordings for UI changes.
-
-## Security & Configuration Tips
-
-Copy `.env.example` to `.env` for local configuration and never commit real credentials. Keep API client changes centralized in `src/domain/services/api-client.ts`, and update `api-docs/` when request or response contracts change.
+## Agent Workflow
+- Prefer verifying changes with `npm run lint` first, then `npm run build`.
+- For auth, permissions, users, or API shape changes, inspect both `src/domain/services/*.ts` and the matching file in `api-docs/` before editing.
+- When touching routes, remember that root layout hard-codes dark mode on `<html>` and wraps everything with `Providers`.

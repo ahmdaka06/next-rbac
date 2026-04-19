@@ -18,6 +18,7 @@ import { Search, UserPlus, Edit, Trash2, Shield, Loader2, ChevronLeft, ChevronRi
 import { useUsers, useCreateUser, useUpdateUser, useDeleteUser } from '@/src/application/hooks/use-users-query';
 import { rbacService, type Role } from '@/src/domain/services/rbac.service';
 import type { User, UserListParams } from '@/src/domain/services/user.service';
+import { toast } from 'sonner';
 
 export default function UsersPage() {
     const [queryParams, setQueryParams] = useState<UserListParams>({
@@ -64,6 +65,7 @@ export default function UsersPage() {
         try {
             if (!selectedRoleId) {
                 setError('Role wajib dipilih');
+                toast.error('Role wajib dipilih');
                 return;
             }
 
@@ -76,8 +78,11 @@ export default function UsersPage() {
 
             setIsCreateDialogOpen(false);
             resetForm();
+            toast.success('User berhasil dibuat');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to create user');
+            const message = err.response?.data?.message || 'Failed to create user';
+            setError(message);
+            toast.error(message);
         }
     };
 
@@ -87,6 +92,7 @@ export default function UsersPage() {
         try {
             if (!selectedRoleId) {
                 setError('Role wajib dipilih');
+                toast.error('Role wajib dipilih');
                 return;
             }
 
@@ -101,8 +107,11 @@ export default function UsersPage() {
 
             setIsEditDialogOpen(false);
             resetForm();
+            toast.success('User berhasil diperbarui');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to update user');
+            const message = err.response?.data?.message || 'Failed to update user';
+            setError(message);
+            toast.error(message);
         }
     };
 
@@ -113,8 +122,11 @@ export default function UsersPage() {
             await deleteUser.mutateAsync(selectedUser.id);
             setIsDeleteDialogOpen(false);
             setSelectedUser(null);
+            toast.success('User berhasil dihapus');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to delete user');
+            const message = err.response?.data?.message || 'Failed to delete user';
+            setError(message);
+            toast.error(message);
         }
     };
 
